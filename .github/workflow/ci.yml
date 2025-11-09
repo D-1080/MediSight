@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: medisight
+          POSTGRES_PASSWORD: medisight
+          POSTGRES_DB: medisight
+        ports: [ "5432:5432" ]
+        options: >-
+          --health-cmd="pg_isready -U medisight -d medisight"
+          --health-interval=5s --health-timeout=3s --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports: [ "6379:6379" ]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Python toolchain (for gateway/inference)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python deps (if present)
+        run: |
+          set -e
+          if [ -f gateway/requirements.txt ]; then pip install -r gateway/requirements.txt; fi
+          if [ -f inference/requirements.txt ]; then pip install -r inference/requirements.txt; fi
+
+      - name: Python lint & tests (placeholder)
+        run: |
+          echo "Run ruff/mypy/pytest once scaffolds exist"
+
+      # Node toolchain (for frontend)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Node deps (if present)
+        working-directory: frontend
+        run: |
+          if [ -f package.json ]; then npm ci || true; fi
+
+      - name: Frontend lint & tests (placeholder)
+        run: |
+          echo "Run eslint/playwright once scaffold exists"
