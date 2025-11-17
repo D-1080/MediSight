@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { --bg: #0b1220; --fg:#e7e9ee; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); }
+a { text-decoration: none; }
+input, button, select, textarea { color: #0b1220; }

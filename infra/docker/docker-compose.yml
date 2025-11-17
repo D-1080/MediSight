@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   db:
     image: postgres:16-alpine
@@ -45,9 +43,9 @@ services:
         condition: service_healthy
     ports:
       - "8000:8000"
-    command: bash -lc "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
     volumes:
       - ../../gateway:/app
+    # command: bash -lc "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
 
   # inference (FastAPI) — will be wired in Step 3
   inference:
@@ -59,9 +57,9 @@ services:
       - redis
     ports:
       - "8001:8001"
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
     volumes:
       - ../../inference:/app
+    # command: uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
 
   # frontend (Next.js) — will be wired in Step 4
   frontend:
@@ -71,10 +69,11 @@ services:
     ports:
       - "3000:3000"
     environment:
-      NEXT_PUBLIC_API_BASE: http://localhost:8000
+      NEXT_PUBLIC_API_BASE: http://gateway:8000
     volumes:
       - ../../frontend:/app
-    command: bash -lc "npm run dev"
+      # - /app/node_modules
+    # command: bash -lc "npm run dev"
 
 volumes:
   dbdata:
