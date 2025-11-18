@@ -5,6 +5,11 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from django.contrib.auth.models import User
 from .serializers import UserSerializer, MeUpdateSerializer
 
+
+class LoginView(TokenObtainPairView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
 class MeView(APIView):
     permission_classes = [IsAuthenticated]
 
