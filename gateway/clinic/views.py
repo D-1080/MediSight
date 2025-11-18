@@ -1,3 +1,5 @@
+import os 
+import httpx
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -5,6 +7,24 @@ from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
 from .models import Patient, Visit, Prediction, Explanation, Outcome
 from .serializers import PatientSerializer, VisitSerializer, PredictionSerializer, ExplanationSerializer, OutcomeSerializer
+
+INFER_BASE_URL = os.environ.get("INFER_BASE_URL", "http://inference:8001")
+INFER_SECRET = os.environ.get("INFER_SECRET", "dev-infer-secret")
+
+
+def infer_predict(model_name: str, features: dict) -> dict:
+    """
+    Call the FastAPI inference service's /predict endpoint.
+    """
+    with httpx.Client(timeout=10.0) as client:
+        resp = client.post(
+            f"{INFER_BASE_URL}/predict",
+            headers={"X-INFER-SECRET": INFER_SECRET},
+            json={"model_name": model_name, "features": features},
+        )
+    resp.raise_for_status()
+    return resp.json()
+
 
 class PatientViewSet(viewsets.ModelViewSet):
     queryset = Patient.objects.all().order_by("-created_at")

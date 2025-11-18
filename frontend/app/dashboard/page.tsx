@@ -1,33 +1,64 @@
+// app/dashboard/page.tsx
 "use client";
+
+import { RoleGate } from "@/components/RoleGate";
 import { useEffect, useState } from "react";
 import { API } from "@/lib/api";
+import Link from "next/link";
 
-export default function PatientsPage() {
+export default function DashboardPage() {
   const [patients, setPatients] = useState<any[]>([]);
-  useEffect(() => { API.listPatients().then((d:any)=>setPatients(d.results ?? d)); }, []);
+
+  useEffect(() => {
+    API.listPatients().then((d: any) => {
+      setPatients(d.results ?? d);
+    });
+  }, []);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Patients</h1>
-        <a className="underline" href="/patients/new">+ New Patient</a>
+    <RoleGate allow={["DOCTOR", "ADMIN"]}>
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold">Doctor Dashboard</h1>
+        <div className="flex justify-between items-center">
+          <p className="text-sm text-slate-400">Recent patients</p>
+          <Link href="/patients/new" className="px-3 py-1 rounded bg-white text-black text-xs">
+            + New patient
+          </Link>
+        </div>
+        <div className="bg-white/5 rounded-xl overflow-hidden text-sm">
+          <table className="w-full">
+            <thead className="bg-white/10">
+              <tr>
+                <th className="text-left px-4 py-2">MRN</th>
+                <th className="text-left px-4 py-2">Name</th>
+                <th className="text-left px-4 py-2">Sex</th>
+                <th className="text-left px-4 py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {patients.map((p) => (
+                <tr key={p.id} className="border-t border-white/5">
+                  <td className="px-4 py-2">{p.mrn}</td>
+                  <td className="px-4 py-2">{p.name}</td>
+                  <td className="px-4 py-2">{p.sex}</td>
+                  <td className="px-4 py-2">
+                    <Link href={`/patients/${p.id}`} className="underline">
+                      Open
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {patients.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-4 py-4 text-center text-slate-400">
+                    No patients yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div className="bg-white/5 rounded-xl p-4">
-        <table className="w-full text-sm">
-          <thead className="text-white/70">
-            <tr><th className="text-left p-2">ID</th><th className="text-left p-2">MRN</th><th className="text-left p-2">Name</th><th className="p-2">Actions</th></tr>
-          </thead>
-          <tbody>
-            {patients.map((p)=>(
-              <tr key={p.id} className="border-t border-white/10">
-                <td className="p-2">{p.id}</td><td className="p-2">{p.mrn}</td><td className="p-2">{p.name}</td>
-                <td className="p-2 text-center">
-                  <a className="underline" href={`/patients/new?prefill=${p.id}`}>New Visit</a>
-                </td>
-              </tr>))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    </RoleGate>
   );
 }

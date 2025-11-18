@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AbstractUser
 
 class UserProfile(models.Model):
     ROLE_CHOICES = [("ADMIN","Admin"),("DOCTOR","Doctor"),("ANALYST","Analyst"),("PATIENT","Patient")]

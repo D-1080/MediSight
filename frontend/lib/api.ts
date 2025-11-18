@@ -1,40 +1,92 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8000";
+// lib/api.ts
+import { useAuth, loadTokensFromStorage } from "./auth";
 
-function authHeader(): HeadersInit {
-  try {
-    const raw = localStorage.getItem("tokens");
-    if (!raw) return {};
-    const { access } = JSON.parse(raw);
-    return access ? { Authorization: `Bearer ${access}` } : {};
-  } catch { return {}; }
-}
+const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
-async function http(path: string, init?: RequestInit) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers || {}),
-      ...authHeader(),
-    },
-    cache: "no-store"
-  });
-  if (!res.ok) {
-    const msg = await res.text().catch(() => res.statusText);
-    throw new Error(`${res.status}: ${msg}`);
+export async function apiFetch(path: string, options: RequestInit = {}) {
+  // Load tokens
+  let tokens = loadTokensFromStorage();
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (tokens?.access) {
+    headers["Authorization"] = `Bearer ${tokens.access}`;
   }
+
+  const res = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers: {
+      ...headers,
+      ...(options.headers ?? {}),
+    },
+  });
+
+  if (!res.ok) {
+    let msg = "";
+    try {
+      const err = await res.json();
+      msg = JSON.stringify(err);
+    } catch {
+      msg = res.statusText;
+    }
+    throw new Error(`API Error ${res.status}: ${msg}`);
+  }
+
+  if (res.status === 204) return null;
   return res.json();
 }
 
 export const API = {
-  login: (username: string, password: string) =>
-    http("/api/core/auth/login/", { method: "POST", body: JSON.stringify({ username, password }) }),
-  me: () => http("/api/core/me/"),
-  listPatients: () => http("/api/clinic/patients/"),
-  createPatient: (p: any) => http("/api/clinic/patients/", { method: "POST", body: JSON.stringify(p) }),
-  listVisits: () => http("/api/clinic/visits/"),
-  createVisit: (v: any) => http("/api/clinic/visits/", { method: "POST", body: JSON.stringify(v) }),
-  visitDetail: (id: string | number) => http(`/api/clinic/visits/${id}/`),
-  predictForVisit: (id: string | number) =>
-    http(`/api/clinic/visits/${id}/predict/`, { method: "POST" })
+  // AUTH
+  async login(username: string, password: string) {
+    return apiFetch(`/api/core/auth/login/`, {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    });
+  },
+
+  async getMe() {
+    return apiFetch(`/api/core/me/`);
+  },
+
+  // PATIENTS
+  async listPatients() {
+    return apiFetch(`/api/clinic/patients/`);
+  },
+
+  async getPatient(id: number) {
+    return apiFetch(`/api/clinic/patients/${id}/`);
+  },
+
+  async createPatient(body: any) {
+    return apiFetch(`/api/clinic/patients/`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
+  // VISITS
+  async getVisit(id: number) {
+    return apiFetch(`/api/clinic/visits/${id}/`);
+  },
+
+  async createVisit(body: any) {
+    return apiFetch(`/api/clinic/visits/`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+
+  // PREDICTIONS
+  async runPrediction(visitId: number) {
+    return apiFetch(`/api/clinic/visits/${visitId}/predict/`, {
+      method: "POST",
+    });
+  },
+
+  async getPredictions(visitId: number) {
+    return apiFetch(`/api/clinic/predictions/?visit=${visitId}`);
+  },
 };
