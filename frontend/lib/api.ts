@@ -1,11 +1,9 @@
-// lib/api.ts
-import { useAuth, loadTokensFromStorage } from "./auth";
+import { loadTokensFromStorage } from "./auth";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
 export async function apiFetch(path: string, options: RequestInit = {}) {
-  // Load tokens
-  let tokens = loadTokensFromStorage();
+  const tokens = typeof window !== "undefined" ? loadTokensFromStorage() : null;
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -24,14 +22,14 @@ export async function apiFetch(path: string, options: RequestInit = {}) {
   });
 
   if (!res.ok) {
-    let msg = "";
+    let message = res.statusText;
     try {
-      const err = await res.json();
-      msg = JSON.stringify(err);
+      const data = await res.json();
+      message = JSON.stringify(data);
     } catch {
-      msg = res.statusText;
+      // ignore
     }
-    throw new Error(`API Error ${res.status}: ${msg}`);
+    throw new Error(`API Error ${res.status}: ${message}`);
   }
 
   if (res.status === 204) return null;
@@ -56,15 +54,15 @@ export const API = {
     return apiFetch(`/api/clinic/patients/`);
   },
 
-  async getPatient(id: number) {
-    return apiFetch(`/api/clinic/patients/${id}/`);
-  },
-
   async createPatient(body: any) {
     return apiFetch(`/api/clinic/patients/`, {
       method: "POST",
       body: JSON.stringify(body),
     });
+  },
+
+  async getPatient(id: number) {
+    return apiFetch(`/api/clinic/patients/${id}/`);
   },
 
   // VISITS

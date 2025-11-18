@@ -5,13 +5,6 @@ import { useRouter } from "next/navigation";
 import { RoleGate } from "@/components/RoleGate";
 import { API } from "@/lib/api";
 
-type Prediction = {
-  id: number;
-  risk_score: number;
-  model_id: string;
-  class_probs: Record<string, number>;
-};
-
 type Visit = {
   id: number;
   patient: number;
@@ -21,13 +14,24 @@ type Visit = {
   created_at: string;
 };
 
-export default function VisitDetailPage({ params }: { params: { id: string } }) {
+type Prediction = {
+  id: number;
+  visit: number;
+  model_id: string;
+  risk_score: number;
+  class_probs: Record<string, number>;
+  created_at: string;
+};
+
+export default function VisitPage({ params }: { params: { id: string } }) {
   const visitId = Number(params.id);
+  const router = useRouter();
+
   const [visit, setVisit] = useState<Visit | null>(null);
   const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [loading, setLoading] = useState(true);
   const [loadingPred, setLoadingPred] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
 
   useEffect(() => {
     (async () => {
@@ -35,12 +39,13 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
         const v = await API.getVisit(visitId);
         setVisit(v);
 
-        // optional: fetch latest prediction list (?visit=id)
-        const preds: any = await API.getLatestPrediction(visitId);
+        const preds: any = await API.getPredictions(visitId);
         const items = preds.results ?? preds;
         if (items.length > 0) setPrediction(items[0]);
       } catch (e: any) {
         setError(e.message || "Failed to load visit");
+      } finally {
+        setLoading(false);
       }
     })();
   }, [visitId]);
@@ -51,7 +56,7 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
     setError(null);
     try {
       const pred = await API.runPrediction(visit.id);
-      setPrediction(pred);
+      setPrediction(pred as any);
     } catch (e: any) {
       setError(e.message || "Prediction failed");
     } finally {
@@ -61,7 +66,7 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
 
   return (
     <RoleGate allow={["DOCTOR", "ADMIN"]}>
-      <div className="space-y-4 max-w-3xl">
+      <div className="p-6 space-y-4 max-w-3xl">
         <button
           onClick={() => router.back()}
           className="text-xs text-slate-400 hover:underline"
@@ -71,14 +76,16 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
 
         <h1 className="text-xl font-semibold">Visit #{visitId}</h1>
 
-        {error && <p className="text-red-400 text-xs">{error}</p>}
-        {!visit && !error && <p className="text-sm text-slate-400">Loading visit…</p>}
+        {error && <p className="text-xs text-red-400">{error}</p>}
+        {loading && (
+          <p className="text-xs text-slate-400">Loading visit details…</p>
+        )}
 
         {visit && (
           <>
             <div className="grid md:grid-cols-2 gap-4">
-              <div className="bg-white/5 p-4 rounded-xl">
-                <h2 className="font-semibold mb-2 text-sm">Vitals</h2>
+              <div className="bg-white/5 p-4 rounded-2xl">
+                <h2 className="font-semibold text-sm mb-2">Vitals</h2>
                 <div className="space-y-1 text-xs">
                   {Object.entries(visit.vitals || {}).map(([k, v]) => (
                     <div key={k} className="flex justify-between">
@@ -88,8 +95,8 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
                   ))}
                 </div>
               </div>
-              <div className="bg-white/5 p-4 rounded-xl">
-                <h2 className="font-semibold mb-2 text-sm">Labs</h2>
+              <div className="bg-white/5 p-4 rounded-2xl">
+                <h2 className="font-semibold text-sm mb-2">Labs</h2>
                 <div className="space-y-1 text-xs">
                   {Object.entries(visit.labs || {}).map(([k, v]) => (
                     <div key={k} className="flex justify-between">
@@ -101,12 +108,12 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
               </div>
             </div>
 
-            <div className="bg-white/5 p-4 rounded-xl space-y-3">
+            <div className="bg-white/5 p-4 rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="font-semibold text-sm">Risk Prediction</h2>
+                  <h2 className="font-semibold text-sm">Risk prediction</h2>
                   <p className="text-xs text-slate-400">
-                    Model output based on current vitals & labs.
+                    Model output based on vitals & labs.
                   </p>
                 </div>
                 <button
@@ -114,7 +121,11 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
                   disabled={loadingPred}
                   className="px-4 py-2 rounded bg-white text-black text-xs disabled:opacity-60"
                 >
-                  {loadingPred ? "Running…" : prediction ? "Re-run" : "Run prediction"}
+                  {loadingPred
+                    ? "Running…"
+                    : prediction
+                    ? "Re-run prediction"
+                    : "Run prediction"}
                 </button>
               </div>
 
@@ -139,24 +150,22 @@ export default function VisitDetailPage({ params }: { params: { id: string } }) 
                       model: {prediction.model_id}
                     </span>
                   </div>
-
-                  <div className="grid grid-cols-2 gap-4 text-xs">
-                    <div>
-                      <p className="text-slate-400 mb-1">Class probabilities</p>
-                      <div className="space-y-1">
-                        {Object.entries(prediction.class_probs || {}).map(([k, v]) => (
-                          <div key={k} className="flex justify-between">
-                            <span>{k}</span>
-                            <span>{(Number(v) * 100).toFixed(1)}%</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
+                  <div className="text-xs space-y-1">
+                    <p className="text-slate-400">Class probabilities</p>
+                    {Object.entries(prediction.class_probs || {}).map(
+                      ([k, v]) => (
+                        <div key={k} className="flex justify-between">
+                          <span>{k}</span>
+                          <span>{(Number(v) * 100).toFixed(1)}%</span>
+                        </div>
+                      ),
+                    )}
                   </div>
                 </div>
               ) : (
                 <p className="text-xs text-slate-400">
-                  No prediction yet for this visit. Click &quot;Run prediction&quot; to generate.
+                  No prediction yet. Click &quot;Run prediction&quot; to
+                  generate.
                 </p>
               )}
             </div>

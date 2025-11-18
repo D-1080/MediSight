@@ -1,5 +1,8 @@
-// lib/auth.ts
+"use client";
+
 import { create } from "zustand";
+
+export type Role = "ADMIN" | "DOCTOR" | "ANALYST" | "PATIENT";
 
 export type JwtTokens = {
   access: string;
@@ -9,7 +12,7 @@ export type JwtTokens = {
 export type Me = {
   id: number;
   username: string;
-  role: "ADMIN" | "DOCTOR" | "ANALYST" | "PATIENT";
+  role?: Role | null;
 };
 
 type AuthState = {
@@ -25,16 +28,22 @@ export const useAuth = create<AuthState>((set) => ({
   me: undefined,
   setTokens: (t) => {
     if (!t) {
-      localStorage.removeItem("tokens");
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("tokens");
+      }
       set({ tokens: undefined, me: undefined });
       return;
     }
-    localStorage.setItem("tokens", JSON.stringify(t));
+    if (typeof window !== "undefined") {
+      localStorage.setItem("tokens", JSON.stringify(t));
+    }
     set({ tokens: t });
   },
   setMe: (me) => set({ me }),
   logout: () => {
-    localStorage.removeItem("tokens");
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("tokens");
+    }
     set({ tokens: undefined, me: undefined });
   },
 }));
@@ -44,7 +53,7 @@ export function loadTokensFromStorage(): JwtTokens | null {
   const raw = localStorage.getItem("tokens");
   if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    return JSON.parse(raw) as JwtTokens;
   } catch {
     return null;
   }
