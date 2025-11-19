@@ -87,4 +87,8 @@ export const API = {
   async getPredictions(visitId: number) {
     return apiFetch(`/api/clinic/predictions/?visit=${visitId}`);
   },
+  
+  async health() {
+  return apiFetch(`/healthz/`);
+  },
 };
