@@ -72,8 +72,9 @@ services:
       NEXT_PUBLIC_API_BASE: http://localhost:8000
     volumes:
       - ../../frontend:/app
-      # - /app/node_modules
-    # command: bash -lc "npm run dev"
+      - /app/node_modules
+    command: ["npm", "run", "dev"]
+
 
 volumes:
   dbdata:
