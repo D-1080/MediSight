@@ -66,12 +66,12 @@ export const API = {
   },
 
   // VISITS
-  async getVisit(id: number) {
-    return apiFetch(`/api/clinic/visits/${id}/`);
-  },
-
   async listVisits() {
     return apiFetch(`/api/clinic/visits/`);
+  },
+
+  async getVisit(id: number) {
+    return apiFetch(`/api/clinic/visits/${id}/`);
   },
 
   async listVisitsByPatient(patientId: number) {
@@ -96,6 +96,10 @@ export const API = {
     return apiFetch(`/api/clinic/predictions/?visit=${visitId}`);
   },
   
+  async listPredictions() {
+    return apiFetch(`/api/clinic/predictions/`);
+  },
+
   async health() {
   return apiFetch(`/healthz/`);
   },

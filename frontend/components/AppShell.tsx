@@ -27,6 +27,11 @@ export function AppShell({ title, subtitle, actions, children }: Props) {
       {/* Top bar */}
       <header className="border-b border-white/10 px-6 py-3 flex items-center justify-between">
         <div className="flex items-baseline gap-2">
+          {/* Logo */}
+          <Link
+            href="/dashboard"
+            className="flex items-baseline gap-2 hover:opacity-90 transition-opacity"
+          ></Link>
           <span className="font-semibold text-lg">MediSight</span>
           {me?.role && (
             <span className="text-xs text-slate-400">
@@ -55,8 +60,12 @@ export function AppShell({ title, subtitle, actions, children }: Props) {
           >
             Visits
           </Link>
-          {/* Placeholder for later */}
-          <span className="text-slate-600 cursor-default">Analytics (soon)</span>
+          <Link
+            href="/analytics"
+            className="text-slate-300 hover:text-white transition-colors"
+          >
+            Analytics
+          </Link>
         </nav>
 
         {/* User + logout */}

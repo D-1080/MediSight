@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { RoleGate } from "@/components/RoleGate";
 import { API } from "@/lib/api";
@@ -12,6 +12,33 @@ export default function DashboardPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
   const me = useAuth((s) => s.me);
+
+  type SortField = "mrn" | "name" | "sex";
+  const [sortField, setSortField] = useState<SortField>("mrn");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+
+  function handleSortClick(field: SortField) {
+    if (field === sortField) {
+      // toggle direction
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDir("asc");
+    }
+  }
+
+  const sortedPatients = useMemo(() => {
+    const copy = [...patients];
+    copy.sort((a, b) => {
+      const av = (a[sortField] ?? "") as string;
+      const bv = (b[sortField] ?? "") as string;
+      if (av < bv) return sortDir === "asc" ? -1 : 1;
+      if (av > bv) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
+    return copy;
+    }, [patients, sortField, sortDir]);
+
 
   useEffect(() => {
     API.listPatients()
@@ -78,16 +105,40 @@ export default function DashboardPage() {
             <table className="w-full">
               <thead className="bg-white/5">
                 <tr>
-                  <th className="text-left px-4 py-2">MRN</th>
-                  <th className="text-left px-4 py-2">Name</th>
-                  <th className="text-left px-4 py-2">Sex</th>
+                  <th
+                    className="text-left px-4 py-2 cursor-pointer select-none"
+                    onClick={() => handleSortClick("mrn")}
+                  >
+                    MRN{" "}
+                    {sortField === "mrn" && (
+                      <span>{sortDir === "asc" ? "▲" : "▼"}</span>
+                    )}
+                  </th>
+                  <th
+                    className="text-left px-4 py-2 cursor-pointer select-none"
+                    onClick={() => handleSortClick("name")}
+                  >
+                    Name{" "}
+                    {sortField === "name" && (
+                      <span>{sortDir === "asc" ? "▲" : "▼"}</span>
+                    )}
+                  </th>
+                  <th
+                    className="text-left px-4 py-2 cursor-pointer select-none"
+                    onClick={() => handleSortClick("sex")}
+                  >
+                    Sex{" "}
+                    {sortField === "sex" && (
+                      <span>{sortDir === "asc" ? "▲" : "▼"}</span>
+                    )}
+                  </th>
                   <th className="text-right px-4 py-2">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {patients.map((p) => (
-                  <tr
-                    key={p.id}
+                {sortedPatients.map((p) => (
+                  <tr 
+                    key={p.id} 
                     className="border-t border-white/5 hover:bg-white/5 transition-colors"
                   >
                     <td className="px-4 py-2 text-xs">{p.mrn}</td>
@@ -103,7 +154,7 @@ export default function DashboardPage() {
                     </td>
                   </tr>
                 ))}
-                {patients.length === 0 && !loading && (
+                {sortedPatients.length === 0 && !loading && (
                   <tr>
                     <td
                       className="px-4 py-4 text-center text-slate-400 text-xs"
