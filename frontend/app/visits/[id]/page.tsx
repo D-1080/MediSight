@@ -1,177 +1,143 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { RoleGate } from "@/components/RoleGate";
+import { AppShell } from "@/components/AppShell";
 import { API } from "@/lib/api";
+import type { Visit, Prediction } from "@/lib/type";
 
-type Visit = {
-  id: number;
-  patient: number;
-  vitals: Record<string, any>;
-  labs: Record<string, any>;
-  notes: string;
-  created_at: string;
-};
-
-type Prediction = {
-  id: number;
-  visit: number;
-  model_id: string;
-  risk_score: number;
-  class_probs: Record<string, number>;
-  created_at: string;
-};
-
-export default function VisitPage({ params }: { params: { id: string } }) {
-  const visitId = Number(params.id);
-  const router = useRouter();
+export default function VisitDetailPage() {
+  const params = useParams<{ id: string }>();
+  const id = Number(params.id);
 
   const [visit, setVisit] = useState<Visit | null>(null);
-  const [prediction, setPrediction] = useState<Prediction | null>(null);
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadingPred, setLoadingPred] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+
+  async function load() {
+    if (!id) return;
+    setLoading(true);
+    try {
+      const v = await API.getVisit(id);
+      setVisit(v);
+      const resp: any = await API.getPredictions(id);
+      const items: Prediction[] = resp.results ?? resp;
+      setPredictions(items);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    (async () => {
-      try {
-        const v = await API.getVisit(visitId);
-        setVisit(v);
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
-        const preds: any = await API.getPredictions(visitId);
-        const items = preds.results ?? preds;
-        if (items.length > 0) setPrediction(items[0]);
-      } catch (e: any) {
-        setError(e.message || "Failed to load visit");
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [visitId]);
-
-  async function onPredict() {
-    if (!visit) return;
-    setLoadingPred(true);
-    setError(null);
+  async function handleRunPrediction() {
+    if (!id) return;
+    setRunning(true);
     try {
-      const pred = await API.runPrediction(visit.id);
-      setPrediction(pred as any);
-    } catch (e: any) {
-      setError(e.message || "Prediction failed");
+      await API.runPrediction(id);
+      await load();
+    } catch (e) {
+      // ignore for now, show nothing
     } finally {
-      setLoadingPred(false);
+      setRunning(false);
     }
   }
 
   return (
     <RoleGate allow={["DOCTOR", "ADMIN"]}>
-      <div className="p-6 space-y-4 max-w-3xl">
-        <button
-          onClick={() => router.back()}
-          className="text-xs text-slate-400 hover:underline"
-        >
-          ← Back
-        </button>
-
-        <h1 className="text-xl font-semibold">Visit #{visitId}</h1>
-
-        {error && <p className="text-xs text-red-400">{error}</p>}
+      <AppShell
+        title={visit ? `Visit #${visit.id}` : "Visit"}
+        subtitle={
+          visit ? `Patient ID: ${visit.patient} • Created at: ${new Date(
+            visit.created_at,
+          ).toLocaleString()}` : ""
+        }
+        actions={
+          <button
+            onClick={handleRunPrediction}
+            disabled={running}
+            className="inline-flex items-center px-3 py-1.5 rounded-full bg-white text-black text-xs font-medium hover:bg-slate-200 disabled:opacity-60"
+          >
+            {running ? "Running…" : "Run risk prediction"}
+          </button>
+        }
+      >
         {loading && (
           <p className="text-xs text-slate-400">Loading visit details…</p>
         )}
 
         {visit && (
-          <>
-            <div className="grid md:grid-cols-2 gap-4">
-              <div className="bg-white/5 p-4 rounded-2xl">
-                <h2 className="font-semibold text-sm mb-2">Vitals</h2>
-                <div className="space-y-1 text-xs">
-                  {Object.entries(visit.vitals || {}).map(([k, v]) => (
-                    <div key={k} className="flex justify-between">
-                      <span className="text-slate-400">{k}</span>
-                      <span>{String(v)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="bg-white/5 p-4 rounded-2xl">
-                <h2 className="font-semibold text-sm mb-2">Labs</h2>
-                <div className="space-y-1 text-xs">
-                  {Object.entries(visit.labs || {}).map(([k, v]) => (
-                    <div key={k} className="flex justify-between">
-                      <span className="text-slate-400">{k}</span>
-                      <span>{String(v)}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <div className="grid gap-4 md:grid-cols-2 mb-6">
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+              <h2 className="text-sm font-medium mb-2">Notes</h2>
+              <p className="text-xs text-slate-200 whitespace-pre-wrap">
+                {visit.notes || "No clinical notes provided."}
+              </p>
             </div>
 
-            <div className="bg-white/5 p-4 rounded-2xl space-y-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-semibold text-sm">Risk prediction</h2>
-                  <p className="text-xs text-slate-400">
-                    Model output based on vitals & labs.
-                  </p>
-                </div>
-                <button
-                  onClick={onPredict}
-                  disabled={loadingPred}
-                  className="px-4 py-2 rounded bg-white text-black text-xs disabled:opacity-60"
-                >
-                  {loadingPred
-                    ? "Running…"
-                    : prediction
-                    ? "Re-run prediction"
-                    : "Run prediction"}
-                </button>
-              </div>
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+              <h2 className="text-sm font-medium mb-2">Vitals (raw JSON)</h2>
+              <pre className="text-xs text-slate-200 whitespace-pre-wrap bg-slate-950/60 rounded-lg p-2">
+                {JSON.stringify(visit.vitals ?? {}, null, 2)}
+              </pre>
+            </div>
 
-              {prediction ? (
-                <div className="space-y-2">
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-xs text-slate-400 uppercase tracking-wide">
-                      Risk score
+            <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+              <h2 className="text-sm font-medium mb-2">Labs (raw JSON)</h2>
+              <pre className="text-xs text-slate-200 whitespace-pre-wrap bg-slate-950/60 rounded-lg p-2">
+                {JSON.stringify(visit.labs ?? {}, null, 2)}
+              </pre>
+            </div>
+          </div>
+        )}
+
+        <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+          <h2 className="text-sm font-medium mb-3">Risk predictions</h2>
+          {predictions.length === 0 ? (
+            <p className="text-xs text-slate-400">
+              No predictions yet. Use the button above to run the model.
+            </p>
+          ) : (
+            <div className="space-y-3 text-xs">
+              {predictions.map((p, idx) => (
+                <div
+                  key={`${p.model_id}-${idx}`}
+                  className="border border-white/10 rounded-xl px-3 py-2 bg-slate-950/40"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium">
+                      Model: {p.model_id || "default"}
                     </span>
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs ${
-                        prediction.risk_score > 0.7
-                          ? "bg-red-500/20 text-red-300"
-                          : prediction.risk_score > 0.4
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-emerald-500/20 text-emerald-300"
-                      }`}
-                    >
-                      {(prediction.risk_score * 100).toFixed(1)}%
-                    </span>
-                    <span className="text-[10px] text-slate-400">
-                      model: {prediction.model_id}
+                    <span className="text-sky-300 font-semibold">
+                      Risk: {(p.risk_score * 100).toFixed(1)}%
                     </span>
                   </div>
-                  <div className="text-xs space-y-1">
-                    <p className="text-slate-400">Class probabilities</p>
-                    {Object.entries(prediction.class_probs || {}).map(
-                      ([k, v]) => (
-                        <div key={k} className="flex justify-between">
-                          <span>{k}</span>
-                          <span>{(Number(v) * 100).toFixed(1)}%</span>
-                        </div>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {Object.entries(p.class_probs || {}).map(
+                      ([cls, prob]) => (
+                        <span
+                          key={cls}
+                          className="inline-flex items-center px-2 py-0.5 rounded-full bg-white/10"
+                        >
+                          <span className="mr-1 text-slate-300">{cls}</span>
+                          <span className="font-semibold">
+                            {(prob * 100).toFixed(1)}%
+                          </span>
+                        </span>
                       ),
                     )}
                   </div>
                 </div>
-              ) : (
-                <p className="text-xs text-slate-400">
-                  No prediction yet. Click &quot;Run prediction&quot; to
-                  generate.
-                </p>
-              )}
+              ))}
             </div>
-          </>
-        )}
-      </div>
+          )}
+        </div>
+      </AppShell>
     </RoleGate>
   );
 }

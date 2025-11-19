@@ -34,6 +34,7 @@ class PatientViewSet(viewsets.ModelViewSet):
 class VisitViewSet(viewsets.ModelViewSet):
     queryset = Visit.objects.select_related("patient","doctor").all().order_by("-created_at")
     serializer_class = VisitSerializer
+    filterset_fields = ["patient"]
 
     def perform_create(self, serializer):
         serializer.save(doctor=self.request.user)
@@ -69,6 +70,7 @@ class VisitViewSet(viewsets.ModelViewSet):
 class PredictionViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Prediction.objects.select_related("visit").all().order_by("-created_at")
     serializer_class = PredictionSerializer
+    filterset_fields = ["visits"]
 
 class OutcomeViewSet(viewsets.ModelViewSet):
     queryset = Outcome.objects.select_related("visit").all().order_by("-recorded_at")

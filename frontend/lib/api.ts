@@ -70,6 +70,14 @@ export const API = {
     return apiFetch(`/api/clinic/visits/${id}/`);
   },
 
+  async listVisits() {
+    return apiFetch(`/api/clinic/visits/`);
+  },
+
+  async listVisitsByPatient(patientId: number) {
+    return apiFetch(`/api/clinic/visits/?patient=${patientId}`);
+  },
+
   async createVisit(body: any) {
     return apiFetch(`/api/clinic/visits/`, {
       method: "POST",

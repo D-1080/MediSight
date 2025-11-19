@@ -5,69 +5,120 @@ import Link from "next/link";
 import { RoleGate } from "@/components/RoleGate";
 import { API } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { AppShell } from "@/components/AppShell";
+import type { Patient } from "@/lib/type";
 
 export default function DashboardPage() {
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [loading, setLoading] = useState(true);
   const me = useAuth((s) => s.me);
 
   useEffect(() => {
     API.listPatients()
       .then((d: any) => {
-        const items = d.results ?? d;
+        const items: Patient[] = d.results ?? d;
         setPatients(items);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
   return (
     <RoleGate allow={["DOCTOR", "ADMIN"]}>
-      <div className="p-6 space-y-4">
-        <div className="flex items-baseline justify-between">
-          <div>
-            <h1 className="text-xl font-semibold">Dashboard</h1>
-            <p className="text-xs text-slate-400">
-              Welcome, {me?.username} ({me?.role ?? "Unknown role"})
-            </p>
-          </div>
+      <AppShell
+        title="Dashboard"
+        subtitle={`Welcome, ${me?.username ?? "clinician"}`}
+        actions={
           <Link
             href="/patients/new"
-            className="px-3 py-1 rounded bg-white text-black text-xs"
+            className="inline-flex items-center px-3 py-1.5 rounded-full bg-white text-black text-xs font-medium hover:bg-slate-200 transition-colors"
           >
             + New patient
           </Link>
+        }
+      >
+        {/* Quick stats */}
+        <div className="grid gap-4 md:grid-cols-3 mb-6">
+          <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <p className="text-xs text-slate-400">Total patients</p>
+            <p className="text-2xl font-semibold mt-1">{patients.length}</p>
+          </div>
+          <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <p className="text-xs text-slate-400">Active models</p>
+            <p className="text-2xl font-semibold mt-1">1</p>
+            <p className="text-[10px] text-slate-500 mt-1">
+              Default risk model (demo)
+            </p>
+          </div>
+          <div className="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <p className="text-xs text-slate-400">Today&apos;s predictions</p>
+            <p className="text-2xl font-semibold mt-1">0</p>
+            <p className="text-[10px] text-slate-500 mt-1">
+              We&apos;ll wire this to real data later.
+            </p>
+          </div>
         </div>
 
-        <div className="bg-white/5 rounded-2xl overflow-hidden text-sm">
-          <table className="w-full">
-            <thead className="bg-white/10">
-              <tr>
-                <th className="text-left px-4 py-2">MRN</th>
-                <th className="text-left px-4 py-2">Name</th>
-                <th className="text-left px-4 py-2">Sex</th>
-              </tr>
-            </thead>
-            <tbody>
-              {patients.map((p) => (
-                <tr key={p.id} className="border-t border-white/5">
-                  <td className="px-4 py-2">{p.mrn}</td>
-                  <td className="px-4 py-2">{p.name}</td>
-                  <td className="px-4 py-2">{p.sex}</td>
-                </tr>
-              ))}
-              {patients.length === 0 && (
+        {/* Recent patients */}
+        <div className="bg-white/5 rounded-2xl overflow-hidden border border-white/10 text-sm">
+          <div className="flex items-center justify-between px-4 py-3 bg-white/10">
+            <h2 className="font-medium text-sm">Recent patients</h2>
+            <Link
+              href="/patients"
+              className="text-xs text-slate-300 hover:text-white"
+            >
+              View all →
+            </Link>
+          </div>
+          {loading ? (
+            <p className="px-4 py-4 text-xs text-slate-400">
+              Loading patients…
+            </p>
+          ) : (
+            <table className="w-full">
+              <thead className="bg-white/5">
                 <tr>
-                  <td
-                    className="px-4 py-4 text-center text-slate-400"
-                    colSpan={3}
-                  >
-                    No patients yet.
-                  </td>
+                  <th className="text-left px-4 py-2">MRN</th>
+                  <th className="text-left px-4 py-2">Name</th>
+                  <th className="text-left px-4 py-2">Sex</th>
+                  <th className="text-right px-4 py-2">Actions</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {patients.map((p) => (
+                  <tr
+                    key={p.id}
+                    className="border-t border-white/5 hover:bg-white/5 transition-colors"
+                  >
+                    <td className="px-4 py-2 text-xs">{p.mrn}</td>
+                    <td className="px-4 py-2 text-xs">{p.name}</td>
+                    <td className="px-4 py-2 text-xs">{p.sex}</td>
+                    <td className="px-4 py-2 text-right text-xs">
+                      <Link
+                        href={`/patients/${p.id}`}
+                        className="text-sky-300 hover:text-sky-200"
+                      >
+                        View
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+                {patients.length === 0 && !loading && (
+                  <tr>
+                    <td
+                      className="px-4 py-4 text-center text-slate-400 text-xs"
+                      colSpan={4}
+                    >
+                      No patients yet. Create the first one from the top-right
+                      button.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
-      </div>
+      </AppShell>
     </RoleGate>
   );
 }
