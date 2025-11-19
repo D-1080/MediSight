@@ -9,7 +9,7 @@ Hybrid architecture:
 ## Quickstart
 ```bash
 # 1) copy envs and adjust
-cp infra/docker/.env.example infra/docker/.env
+cp infra/docker/.env.example infra/docker/.env 
 
 # 2) run all services
 docker compose -f infra/docker/docker-compose.yml up --build
