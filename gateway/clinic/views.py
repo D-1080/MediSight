@@ -70,7 +70,7 @@ class VisitViewSet(viewsets.ModelViewSet):
 class PredictionViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Prediction.objects.select_related("visit").all().order_by("-created_at")
     serializer_class = PredictionSerializer
-    filterset_fields = ["visits"]
+    filterset_fields = ["visit"]
 
 class OutcomeViewSet(viewsets.ModelViewSet):
     queryset = Outcome.objects.select_related("visit").all().order_by("-recorded_at")
