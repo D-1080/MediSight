@@ -7,3 +7,24 @@ html, body { height: 100%; }
 body { background: var(--bg); color: var(--fg); }
 a { text-decoration: none; }
 input, button, select, textarea { color: #0b1220; }
+
+@layer base {
+  :focus-visible { outline: 2px solid #78d8cb; outline-offset: 3px; }
+}
+header:has(nav) {
+  flex-wrap: wrap;
+  gap: .85rem;
+  background: #102124;
+  border-bottom-color: #264042;
+}
+header:has(nav) + main {
+  width: min(100%, 76rem);
+  margin-inline: auto;
+  padding-block: clamp(1.5rem, 4vw, 3.5rem);
+}
+main h1 { font-family: Georgia, serif; letter-spacing: -.025em; }
+header nav a:hover { color: #9de1d6; }
+@media (max-width: 600px) {
+  header:has(nav) nav { order: 3; width: 100%; justify-content: space-between; }
+  main { overflow-x: auto; }
+}
