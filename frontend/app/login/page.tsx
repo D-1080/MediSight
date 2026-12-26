@@ -25,8 +25,10 @@ export default function LoginPage() {
       const me = await API.getMe();
       setMe(me);
       router.push("/dashboard");
-    } catch (e: any) {
-      setErr(e.message || "Login failed");
+    } catch (error) {
+      setErr(error instanceof Error && error.message.startsWith("API Error 401:")
+        ? "We couldn’t sign you in. Check your username and password, or choose Try demo to explore."
+        : "We couldn’t complete sign-in right now. Please try again in a moment.");
     }
   }
 
@@ -43,17 +45,21 @@ export default function LoginPage() {
           <input
             className="w-full p-2 rounded text-black text-sm"
             placeholder="Username"
+            autoComplete="username"
+            required
             value={username}
             onChange={(e) => setU(e.target.value)}
           />
           <input
             className="w-full p-2 rounded text-black text-sm"
             placeholder="Password"
+            autoComplete="current-password"
+            required
             type="password"
             value={password}
             onChange={(e) => setP(e.target.value)}
           />
-          {err && <p className="text-xs text-red-400">{err}</p>}
+          {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
           <button
             type="submit"
             className="w-full bg-white text-black py-2 rounded text-sm font-medium"
