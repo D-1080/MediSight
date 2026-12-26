@@ -11,6 +11,7 @@ import httpx
 
 sys.path.insert(0, "/srv/gateway")
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "project.settings")
+os.environ["INFER_BASE_URL"] = "http://127.0.0.1:8001/_inference"
 django.setup()
 
 from django.contrib.auth import get_user_model
@@ -18,19 +19,22 @@ from django.db import transaction
 from django.test import Client
 
 inference = subprocess.Popen(
-    [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8001"],
-    cwd="/srv/inference",
+    [sys.executable, "-m", "uvicorn", "combined:application", "--host", "127.0.0.1", "--port", "8001"],
+    cwd="/srv/deploy",
 )
 try:
     for attempt in range(40):
         try:
-            if httpx.get("http://127.0.0.1:8001/healthz").is_success:
+            if httpx.get("http://127.0.0.1:8001/_inference/healthz").is_success:
                 break
         except httpx.ConnectError:
             pass
         time.sleep(0.25)
     else:
         raise RuntimeError("Inference service did not start")
+
+    protected = httpx.get("http://127.0.0.1:8001/api/core/me/", headers={"Host": os.environ["RENDER_EXTERNAL_HOSTNAME"]})
+    assert protected.status_code == 401, "Private gateway must require authentication"
 
     with transaction.atomic():
         password = secrets.token_urlsafe(32)
