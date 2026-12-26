@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { endDemo, inDemo } from "./demo";
 
 export type Role = "ADMIN" | "DOCTOR" | "ANALYST" | "PATIENT";
 
@@ -41,6 +42,11 @@ export const useAuth = create<AuthState>((set) => ({
   },
   setMe: (me) => set({ me }),
   logout: () => {
+    if (inDemo()) {
+      endDemo();
+      set({ tokens: undefined, me: undefined });
+      return;
+    }
     if (typeof window !== "undefined") {
       localStorage.removeItem("tokens");
     }

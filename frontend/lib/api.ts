@@ -1,4 +1,5 @@
 import { loadTokensFromStorage } from "./auth";
+import { demoAPI, inDemo } from "./demo";
 
 const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 
@@ -36,7 +37,7 @@ export async function apiFetch(path: string, options: RequestInit = {}) {
   return res.json();
 }
 
-export const API = {
+const serverAPI = {
   // AUTH
   async login(username: string, password: string) {
     return apiFetch(`/api/core/auth/login/`, {
@@ -104,3 +105,10 @@ export const API = {
   return apiFetch(`/healthz/`);
   },
 };
+
+export const API = new Proxy(serverAPI, {
+  get(target, method: keyof typeof serverAPI) {
+    if (method !== "login" && inDemo()) return demoAPI[method];
+    return target[method];
+  },
+});
