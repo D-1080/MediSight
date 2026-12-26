@@ -26,6 +26,10 @@ export default function LoginPage() {
       setMe(me);
       router.push("/dashboard");
     } catch (error) {
+      if (error instanceof Error && error.message.startsWith("API Error 429:")) {
+        setErr("Sign-in is busy. Wait a minute, then try again.");
+        return;
+      }
       setErr(error instanceof Error && error.message.startsWith("API Error 401:")
         ? "We couldn’t sign you in. Check your username and password, or choose Try demo to explore."
         : "We couldn’t complete sign-in right now. Please try again in a moment.");
@@ -33,17 +37,17 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center">
-      <div className="bg-white/10 p-6 rounded-2xl w-[320px] space-y-4">
+    <div className="min-h-screen grid place-items-center px-5 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950">
+      <div className="w-full max-w-sm space-y-6 rounded-3xl border border-teal-200/20 bg-slate-950/80 p-7 shadow-2xl sm:p-9">
         <div>
-          <h1 className="text-xl font-semibold">MediSight Login</h1>
-          <p className="text-xs text-slate-400">
-            Sign in with your hospital account.
+          <h1 className="font-serif text-4xl tracking-tight text-teal-50">MediSight</h1>
+          <p className="mt-2 text-sm text-slate-300">
+            Sign in to your clinical workspace.
           </p>
         </div>
         <form onSubmit={onLogin} className="space-y-3">
           <input
-            className="w-full p-2 rounded text-black text-sm"
+            className="w-full rounded-lg border border-slate-600 bg-slate-900 p-3 text-sm text-white placeholder:text-slate-400"
             placeholder="Username"
             autoComplete="username"
             required
@@ -51,7 +55,7 @@ export default function LoginPage() {
             onChange={(e) => setU(e.target.value)}
           />
           <input
-            className="w-full p-2 rounded text-black text-sm"
+            className="w-full rounded-lg border border-slate-600 bg-slate-900 p-3 text-sm text-white placeholder:text-slate-400"
             placeholder="Password"
             autoComplete="current-password"
             required
@@ -62,13 +66,13 @@ export default function LoginPage() {
           {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
           <button
             type="submit"
-            className="w-full bg-white text-black py-2 rounded text-sm font-medium"
+            className="w-full bg-teal-200 text-slate-950 py-2.5 rounded-lg text-sm font-medium"
           >
             Sign in
           </button>
         </form>
         <div className="border-t border-white/15 pt-4 space-y-2">
-          <button type="button" className="w-full rounded border border-sky-300 py-2 text-sm font-medium text-sky-100"
+          <button type="button" className="w-full rounded border border-teal-300/50 py-2 text-sm font-medium text-teal-100"
             onClick={() => {
               startDemo();
               setMe(demoUser);
