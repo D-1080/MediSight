@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { API } from "@/lib/api";
+import { demoUser, startDemo, endDemo } from "@/lib/demo";
 import { useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -19,6 +20,7 @@ export default function LoginPage() {
     setErr(null);
     try {
       const tokens = await API.login(username, password);
+      endDemo();
       setTokens(tokens);
       const me = await API.getMe();
       setMe(me);
@@ -59,6 +61,17 @@ export default function LoginPage() {
             Sign in
           </button>
         </form>
+        <div className="border-t border-white/15 pt-4 space-y-2">
+          <button type="button" className="w-full rounded border border-sky-300 py-2 text-sm font-medium text-sky-100"
+            onClick={() => {
+              startDemo();
+              setMe(demoUser);
+              router.push("/dashboard");
+            }}>
+            Try demo
+          </button>
+          <p className="text-xs text-slate-300">Explore fictional patients, visits, and risk scores. Use sample data only. Changes stay in this tab.</p>
+        </div>
       </div>
     </div>
   );
