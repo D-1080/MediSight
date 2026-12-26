@@ -3,6 +3,7 @@
 import { ReactNode, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Role, useAuth } from "@/lib/auth";
+import { demoUser, inDemo } from "@/lib/demo";
 
 export function RoleGate({
   allow,
@@ -15,6 +16,10 @@ export function RoleGate({
   const me = useAuth((s) => s.me);
 
   useEffect(() => {
+    if (!me && inDemo()) {
+      useAuth.getState().setMe(demoUser);
+      return;
+    }
     if (!me) {
       router.push("/login");
       return;
